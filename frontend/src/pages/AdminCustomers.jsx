@@ -3,7 +3,6 @@ import {
   Mail,
   Phone,
   Users,
-  Award,
 } from "lucide-react";
 
 import api from "@/api/axios";
@@ -86,8 +85,7 @@ export default function AdminCustomers() {
       </section>
 
       {/* Summary */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
+      <section className="grid max-w-md gap-4">
         <Card className="p-6">
           <div className="flex items-start justify-between">
             <div>
@@ -106,32 +104,6 @@ export default function AdminCustomers() {
 
             <div className="rounded-xl bg-primary/10 p-3">
               <Users className="h-5 w-5 text-primary" />
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Loyalty Points
-              </p>
-
-              <p className="mt-3 text-3xl font-semibold">
-                {customers.reduce(
-                  (total, customer) =>
-                    total + (customer.loyalty_points || 0),
-                  0
-                )}
-              </p>
-
-              <p className="mt-1 text-xs text-muted-foreground">
-                Across all customers
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-primary/10 p-3">
-              <Award className="h-5 w-5 text-primary" />
             </div>
           </div>
         </Card>
@@ -203,21 +175,6 @@ export default function AdminCustomers() {
                       <span>{customer.phone}</span>
                     </div>
 
-                  </div>
-
-                  {/* Loyalty */}
-                  <div className="flex items-center gap-2">
-                    <Award className="h-4 w-4 text-muted-foreground" />
-
-                    <div>
-                      <p className="text-sm font-medium">
-                        {customer.loyalty_points || 0} points
-                      </p>
-
-                      <p className="text-xs text-muted-foreground">
-                        Loyalty balance
-                      </p>
-                    </div>
                   </div>
 
                 </div>

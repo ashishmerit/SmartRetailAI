@@ -68,9 +68,12 @@ export default function CameraCapture({ onCapture, disabled = false }) {
   }, [stopCamera]);
 
   useEffect(() => {
-    startCamera();
+    const startupTimer = window.setTimeout(() => {
+      startCamera();
+    }, 0);
 
     return () => {
+      window.clearTimeout(startupTimer);
       stopCamera();
 
       if (previewUrlRef.current) {

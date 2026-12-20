@@ -59,7 +59,7 @@ async def customer_exists_exception_handler(
         status_code=409,
         content={
             "success": False,
-            "message": exc.message,
+            "message": exc.detail,
             "error": "duplicate_email",
         },
     )
@@ -72,7 +72,6 @@ app.include_router(review_router)
 app.include_router(chat_router)
 app.include_router(product_router)
 app.include_router(face_router) 
-app.include_router(visit_router)
 app.include_router(enrollment_router)
 app.include_router(auth_router)
 app.include_router(analytics_router)

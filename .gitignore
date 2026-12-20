@@ -25,7 +25,10 @@ logs/
 
 # Database
 *.db
+*.sqlite
 *.sqlite3
+*.db-journal
+*.sqlite-journal
 *.sqbpro
 
 # ML Datasets (Don't push large datasets)
@@ -52,6 +55,7 @@ ml/notebooks/yolo11n.pt
 # Internal project tracking
 PROJECT_PROGRESS.md
 DEVELOPER_NOTES.md
+/DEVELOPMENT_PLAN.md
 
 #uploads and temptest
 static/
@@ -59,7 +63,18 @@ temptest.ipynb
 
 #tests
 tests/
+!backend/tests/
+!backend/tests/**
 
 # Frontend
 frontend/node_modules/
 frontend/dist/
+
+# Local test/runtime artifacts
+.pytest_cache/
+.coverage
+
+# Runtime-generated Ultralytics settings
+backend/Ultralytics/
+backend/tests/__pycache__/
+backend/tests/**/__pycache__/

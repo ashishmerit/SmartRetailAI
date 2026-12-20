@@ -1,10 +1,11 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 import shutil
 import tempfile
 import os
 
 from app.ml.face_recognition import face_service
 from app.face_recognition.schema import FaceRecognitionResponse
+from app.auth.dependencies import require_admin
 
 router = APIRouter(
     prefix="/face-recognition",
@@ -16,9 +17,10 @@ router = APIRouter(
     response_model=FaceRecognitionResponse
 )
 async def predict_face(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    current_admin=Depends(require_admin),
 ):
-    if not file.content_type.startswith("image/"):
+    if not (file.content_type or "").startswith("image/"):
         raise HTTPException(
             status_code=400,
             detail="Only image files are allowed."

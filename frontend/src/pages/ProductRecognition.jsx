@@ -111,7 +111,7 @@ export default function ProductRecognition() {
                     </p>
                   </div>
                   <span className="shrink-0 rounded-md bg-primary/10 px-2 py-1 text-sm font-medium">
-                    {(Number(item.confidence) * 100).toFixed(1)}%
+                    {Number(item.confidence).toFixed(1)}%
                   </span>
                 </div>
               </div>

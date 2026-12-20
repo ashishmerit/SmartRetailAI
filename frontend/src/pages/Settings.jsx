@@ -1,19 +1,17 @@
 
-import { useContext } from "react";
 import { LogOut, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { AuthContext } from "@/auth/AuthContext";
+import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Settings() {
-  const auth = useContext(AuthContext);
   const navigate = useNavigate();
-  const user = auth?.user;
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
-    auth.logout();
+    logout();
     navigate("/login", { replace: true });
   };
 

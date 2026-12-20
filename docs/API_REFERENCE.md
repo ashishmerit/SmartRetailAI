@@ -1,292 +1,98 @@
 # SmartRetailAI API Reference
 
-Base URL
+Base URL: `http://127.0.0.1:8000`
 
-```
-http://localhost:8000
-```
+OpenAPI documentation: `http://127.0.0.1:8000/docs`
 
-Swagger
+All protected endpoints require `Authorization: Bearer <access_token>`. The route groups below reflect the active FastAPI routers.
 
-```
-http://localhost:8000/docs
-```
+## Public and authentication
 
----
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/` | Public | API welcome message |
+| `GET` | `/health` | Public | Health/version response |
+| `POST` | `/auth/login` | Public | JSON email/password login; returns JWT and role |
+| `POST` | `/auth/token` | Public | OAuth2 form login for OpenAPI authorization |
+| `POST` | `/auth/register/customer` | Admin | Create an account for an already-enrolled customer |
+| `GET` | `/auth/me` | Authenticated | Current account |
 
-# Customer API
+Customer accounts are linked to an existing customer record. In the current UI, admins create the customer and account through enrollment.
 
-## Create Customer
+## Customers
 
-```
-POST /customer
-```
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/customers/` | Admin | Create a customer record |
+| `GET` | `/customers/` | Admin | List customer records |
+| `GET` | `/customers/me` | Customer | Own profile |
+| `GET` | `/customers/me/visits` | Customer | Own visit history |
+| `GET` | `/customers/me/reviews` | Customer | Own reviews |
 
-Creates a customer without facial enrollment.
+Duplicate customer email returns HTTP 409.
 
-Recommended only for testing.
+## Enrollment and face recognition
 
----
+| Method | Route | Access | Input |
+| --- | --- | --- | --- |
+| `POST` | `/enrollment/customer` | Admin | Multipart `name`, `email`, `phone`, `image` |
+| `POST` | `/enrollment/retrain` | Admin | No body; trains the current embedding dataset and reloads the face model |
+| `POST` | `/face-recognition/predict` | Admin | Multipart image field `file` |
 
-## Get Customers
+Enrollment appends an embedding and label. It does not call retraining automatically. The current face model returns a predicted identity and a confidence percentage.
 
-```
-GET /customer
-```
+## Visits
 
-Returns all customers.
+| Method | Route | Access | Input |
+| --- | --- | --- | --- |
+| `POST` | `/visit/start` | Admin | Multipart image field `image`; identifies and records a known customer visit |
+| `GET` | `/visit/` | Admin | Visit history, newest first |
 
----
+Visit responses include `id`, `customer_id`, `confidence`, `visit_time`, and `location`. For an identity with no matching customer record, the start endpoint returns `customer_id: 0` and does not persist a visit.
 
-# Enrollment API
+## Product detection
 
-## Enroll Customer
+| Method | Route | Access | Input |
+| --- | --- | --- | --- |
+| `POST` | `/products/predict` | Authenticated customer or admin | Multipart image field `image` |
 
-```
-POST /enrollment/customer
-```
+Returns a list of detected product labels, confidence percentages, and bounding boxes. Predictions are not persisted and do not represent inventory counts.
 
-Form Data
+## Reviews and sentiment
 
-| Field | Type |
-|--------|------|
-| name | string |
-| email | string |
-| phone | string |
-| image | file |
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/reviews/` | Customer | Submit `review` and `rating`; requires at least one recorded visit |
+| `GET` | `/reviews/admin` | Admin | List reviews newest first |
 
-Response
-
-```json
-{
-  "customer_id": 1,
-  "name": "John",
-  "embedding_dimensions": 512
-}
-```
-
----
-
-## Retrain Face Recognition
-
-```
-POST /enrollment/retrain
-```
-
-Retrains
-
-- Label Encoder
-- SVM Classifier
-
-Reloads the models without restarting the backend.
-
----
-
-# Visit API
-
-## Start Visit
-
-```
-POST /visit/start
-```
-
-Form Data
-
-| Field | Type |
-|--------|------|
-| image | file |
-
-Response
-
-```json
-{
-  "customer":"John",
-  "confidence":98.72
-}
-```
-
----
-
-# Product Recognition API
-
-## Detect Products
-
-```
-POST /product/detect
-```
-
-Input
-
-Image
-
-Output
-
-Detected products
-
-Example
-
-```json
-{
-  "products":[
-      "Milk",
-      "Bread",
-      "Chocolate"
-  ]
-}
-```
-
----
-
-# Review API
-
-## Submit Review
-
-```
-POST /reviews
-```
-
-Request
-
-```json
-{
-  "customer_id":1,
-  "review":"Great service",
-  "rating":5
-}
-```
-
-Response
-
-```json
-{
-  "id":1,
-  "sentiment":"Positive"
-}
-```
-
----
-
-## Get Reviews
-
-```
-GET /reviews
-```
-
-Returns all reviews.
-
----
-
-# Chat API
+Sentiment is classified server-side and stored with each review. The current classifier was trained on IMDb reviews; retail-domain accuracy has not been established.
 
 ## Chat
 
-```
-POST /chat
-```
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/chat/me` | Customer | Own saved chat history |
+| `POST` | `/chat/me` | Customer | Submit `user_message`; customer ID comes from the account |
 
-Request
+Known customer-data questions use deterministic database-backed rules. Other messages use the Gemini fallback with retail context and recent saved conversation history.
 
-```json
-{
-  "customer_id":1,
-  "user_message":"Recommend healthy snacks."
-}
-```
+## Analytics
 
-Response
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/analytics/summary` | Admin | Customer, visit, review, and sentiment totals |
+| `GET` | `/analytics/details` | Admin | Seven-day visit counts, rating distribution, sentiment distribution |
 
-```json
-{
-  "bot_response":"..."
-}
-```
+Product detection history, inventory, and sales metrics are not available because those records are not currently stored.
 
-Features
-
-- Rule Engine
-- Gemini
-- Conversation Memory
-- Customer Context
-
----
-
-## Chat History
-
-```
-GET /chat
-```
-
-Returns previous conversations.
-
----
-
-# Face Recognition Workflow
-
-```
-Customer
-
-↓
-
-Enrollment
-
-↓
-
-Embedding
-
-↓
-
-Dataset Update
-
-↓
-
-Retraining
-
-↓
-
-Model Reload
-
-↓
-
-Recognition
-```
-
----
-
-# Status Codes
+## Common status codes
 
 | Code | Meaning |
-|-------|---------|
-|200|Success|
-|201|Created|
-|400|Bad Request|
-|404|Not Found|
-|409|Conflict|
-|500|Internal Server Error|
-
----
-
-# Authentication
-
-Currently authentication is not implemented.
-
-This will be introduced in a future release using JWT-based authentication.
-
----
-
-# Future API
-
-Planned endpoints
-
-```
-POST /auth/login
-
-POST /auth/register
-
-GET /dashboard
-
-GET /analytics
-
-GET /inventory
-
-POST /recommendations
-```
+| --- | --- |
+| `200` | Success |
+| `201` | Created |
+| `400` | Invalid request or business rule |
+| `401` | Missing/invalid credentials |
+| `403` | Authenticated user lacks the required role |
+| `404` | Record not found |
+| `409` | Duplicate customer email |

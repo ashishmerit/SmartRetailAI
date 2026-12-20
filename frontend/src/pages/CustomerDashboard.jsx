@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  Award,
   CalendarDays,
   MessageSquare,
   Star,
@@ -57,7 +56,11 @@ const loadDashboard = useCallback(async () => {
 }, []);
 
 useEffect(() => {
-  loadDashboard();
+  const startupTimer = window.setTimeout(() => {
+    loadDashboard();
+  }, 0);
+
+  return () => window.clearTimeout(startupTimer);
 }, [loadDashboard]);
 
   if (loading) {
@@ -112,30 +115,7 @@ useEffect(() => {
       </section>
 
       {/* Overview */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
-        <Card className="p-6">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Loyalty Points
-              </p>
-
-              <p className="mt-3 text-3xl font-semibold">
-                {customer.loyalty_points}
-              </p>
-
-              <p className="mt-1 text-xs text-muted-foreground">
-                Available points
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-primary/10 p-3">
-              <Award className="h-5 w-5 text-primary" />
-            </div>
-          </div>
-        </Card>
-
+      <section className="grid gap-4 sm:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-start justify-between">
             <div>

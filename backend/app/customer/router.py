@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
-from app.auth.dependencies import require_admin
 
 from app.customer.schema import (
     CustomerCreate,
@@ -23,7 +22,6 @@ from app.customer.service import (
 from app.customer.model import Customer
 
 from app.auth.dependencies import (
-    get_current_user,
     require_admin,
     require_customer,
 )

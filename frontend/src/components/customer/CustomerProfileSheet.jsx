@@ -1,5 +1,4 @@
 import {
-  Award,
   CircleUserRound,
   LogOut,
   Mail,
@@ -81,19 +80,6 @@ export default function CustomerProfileSheet({
               </div>
             </div>
 
-            <div className="flex gap-3">
-              <Award className="mt-0.5 size-5 text-muted-foreground" />
-
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Loyalty Points
-                </p>
-
-                <p className="font-medium">
-                  {customer.loyalty_points}
-                </p>
-              </div>
-            </div>
           </div>
 
           <Separator />

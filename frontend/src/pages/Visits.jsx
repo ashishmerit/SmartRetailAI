@@ -27,7 +27,11 @@ export default function Visits() {
   }, []);
 
   useEffect(() => {
-    loadVisits();
+    const startupTimer = window.setTimeout(() => {
+      loadVisits();
+    }, 0);
+
+    return () => window.clearTimeout(startupTimer);
   }, [loadVisits]);
 
   const recordVisit = async () => {

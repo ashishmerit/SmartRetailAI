@@ -108,7 +108,7 @@ export default function FaceRecognition() {
                     Model confidence
                   </p>
                   <p className="mt-1 text-2xl font-semibold">
-                    {(Number(result.confidence) * 100).toFixed(2)}%
+                    {Number(result.confidence).toFixed(2)}%
                   </p>
                 </div>
 

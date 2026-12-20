@@ -35,9 +35,14 @@ def get_current_user(
             algorithms=[settings.ALGORITHM],
         )
 
-        user_id = payload.get("sub")
+        subject = payload.get("sub")
 
-        if user_id is None:
+        if subject is None:
+            raise credentials_exception
+
+        try:
+            user_id = int(subject)
+        except (TypeError, ValueError):
             raise credentials_exception
 
     except JWTError:
@@ -45,7 +50,7 @@ def get_current_user(
 
     user = (
         db.query(User)
-        .filter(User.id == int(user_id))
+        .filter(User.id == user_id)
         .first()
     )
 

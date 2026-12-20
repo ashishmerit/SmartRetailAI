@@ -1,5 +1,6 @@
 from pathlib import Path
-import shutil
+import os
+import tempfile
 
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
@@ -14,23 +15,19 @@ def start_visit_service(
     db: Session
 ):
 
-    upload_dir = Path("app/static/uploads")
-    upload_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    suffix = Path(image.filename or "").suffix
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
+        image_path = temp_file.name
+        while chunk := image.file.read(1024 * 1024):
+            temp_file.write(chunk)
 
-    image_path = upload_dir / image.filename
-
-    with open(image_path, "wb") as buffer:
-        shutil.copyfileobj(
-            image.file,
-            buffer
-        )
-
-    prediction = face_service.predict(
-        str(image_path)
-    )
+    try:
+        prediction = face_service.predict(image_path)
+    finally:
+        try:
+            os.remove(image_path)
+        except FileNotFoundError:
+            pass
 
     customer = get_customer_by_name(
         db,
@@ -65,6 +62,8 @@ def start_visit_service(
     db.refresh(visit)
 
     return {
+
+        "id": visit.id,
 
         "customer_id": customer.id,
 

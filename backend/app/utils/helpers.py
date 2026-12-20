@@ -1,5 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def current_timestamp():
-    return datetime.utcnow()
+    return datetime.now(timezone.utc).replace(tzinfo=None)

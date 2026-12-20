@@ -1,8 +1,8 @@
 from sqlalchemy import Column, Integer, Float, DateTime, ForeignKey, String
 from sqlalchemy.orm import relationship
-from datetime import datetime
 
 from app.database.base import Base
+from app.utils.helpers import current_timestamp
 
 
 class Visit(Base):
@@ -12,7 +12,7 @@ class Visit(Base):
 
     customer_id = Column(Integer, ForeignKey("customers.id"))
 
-    visit_time = Column(DateTime, default=datetime.utcnow)
+    visit_time = Column(DateTime, default=current_timestamp)
 
     confidence = Column(Float)
 

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class CustomerCreate(BaseModel):
@@ -8,11 +8,10 @@ class CustomerCreate(BaseModel):
 
 
 class CustomerResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     email: str
     phone: str
     loyalty_points: int
-
-    class Config:
-        from_attributes = True

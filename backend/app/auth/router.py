@@ -13,7 +13,6 @@ from app.auth.service import (
     create_access_token,
     create_customer_account,
 )
-from app.auth.dependencies import get_current_user
 from app.database.database import get_db
 
 from app.auth.dependencies import (
@@ -35,6 +34,7 @@ router = APIRouter(
 def register_customer(
     account: CustomerAccountCreate,
     db: Session = Depends(get_db),
+    current_admin=Depends(require_admin),
 ):
 
     try:
@@ -130,17 +130,4 @@ def token(
         "role": user.role,
         "user_id": user.id,
         "customer_id": user.customer_id,
-    }
-
-#temp admin test
-
-@router.get("/admin-test")
-def admin_test(
-    current_user=Depends(require_admin),
-):
-    return {
-        "message": "Admin access granted.",
-        "user_id": current_user.id,
-        "email": current_user.email,
-        "role": current_user.role,
     }

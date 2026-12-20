@@ -1,359 +1,113 @@
-# 🛒 SmartRetailAI
+# SmartRetailAI
 
-> An AI-powered retail management system that combines Computer Vision, Machine Learning, Natural Language Processing, and Generative AI to deliver an intelligent in-store customer experience.
+SmartRetailAI is a retail customer-intelligence application with an admin workspace and a customer workspace. It combines customer records, camera-based recognition, visit history, product detection, review sentiment, analytics, and a retail chatbot.
 
----
+The longer-term product direction is a useful store companion: shoppers can find products and staff can maintain accurate availability. The current code does not yet include a product catalog or inventory system.
 
-## 📌 Overview
+## Current capabilities
 
-SmartRetailAI is a modular retail intelligence platform designed to enhance customer experience and assist retail store operations through AI.
+### Store staff
 
-The system integrates multiple AI technologies into a single backend application:
+- Customer directory and customer enrollment.
+- Face identification using DeepFace FaceNet512 embeddings and an SVM classifier.
+- Separate visit recording and visit history.
+- YOLO product detection from an uploaded or captured image.
+- Review and sentiment overview.
+- Customer, visit, review, and sentiment analytics.
 
-- Face Recognition for customer identification
-- Product Recognition using YOLO object detection
-- AI-powered shopping assistant using Google Gemini
-- Customer review sentiment analysis
-- Customer visit tracking
-- Incremental face learning for new customer enrollment
+Enrollment appends a new embedding and label to the face dataset. Model retraining and runtime reload are a separate admin operation at `POST /enrollment/retrain`; enrollment alone does not make the new identity available to the current classifier.
 
-The backend is built with **FastAPI** using a service-oriented architecture and is designed to support future frontend and deployment integrations.
+### Customers
 
----
+- Sign in to view their own profile, visits, and reviews.
+- Submit a review after a recorded visit.
+- Use product detection and the retail chatbot.
+- Chat messages are stored and recent conversation history is supplied to the assistant.
 
-# ✨ Features
+## AI components
 
-## 👤 Customer Management
+| Capability | Implementation |
+| --- | --- |
+| Face identification | DeepFace FaceNet512 embeddings + scikit-learn SVM |
+| Product detection | Ultralytics YOLO model |
+| Review sentiment | TF-IDF + Logistic Regression |
+| Shopping assistant | Rule-based customer queries + Google Gemini 2.5 Flash fallback |
 
-- Register and manage customers
-- Store customer information
-- Track customer visit history
-- Maintain customer review history
+The sentiment model was trained on IMDb reviews; its suitability for retail feedback should be evaluated before treating sentiment results as reliable business evidence.
 
----
+## Project layout
 
-## 😊 Face Recognition
-
-Recognize returning customers using FaceNet512 embeddings and an SVM classifier.
-
-Features:
-
-- Customer identification
-- Confidence score prediction
-- Automatic visit logging
-- Incremental customer enrollment
-- Runtime model retraining
-- Hot model reloading without restarting the backend
-
----
-
-## 📦 Product Recognition
-
-Detect retail products using a custom-trained YOLO model.
-
-Capabilities:
-
-- Product detection
-- Multiple object detection
-- Bounding box predictions
-- Real-time inference support
-
----
-
-## 💬 AI Shopping Assistant
-
-Hybrid chatbot architecture combining deterministic rules with Google's Gemini LLM.
-
-Capabilities include:
-
-- Shopping assistance
-- Product recommendations
-- Healthy food suggestions
-- Customer-specific information
-- Retail-focused conversations
-- Conversation memory
-
----
-
-## 😊 Sentiment Analysis
-
-Analyze customer reviews using a machine learning model trained on the IMDB dataset.
-
-Pipeline:
-
-- Text preprocessing
-- TF-IDF vectorization
-- Logistic Regression classifier
-
-Predictions:
-
-- Positive
-- Negative
-
----
-
-## 📝 Customer Reviews
-
-- Submit reviews
-- Store ratings
-- Predict sentiment automatically
-- View review history
-
----
-
-## 🚶 Customer Visit Tracking
-
-Automatically logs customer visits after successful face recognition.
-
-Stored information includes:
-
-- Customer
-- Visit timestamp
-- Recognition confidence
-
----
-
-## 🧠 Incremental Learning
-
-New customers can be enrolled without rebuilding the dataset manually.
-
-Workflow:
-
-1. Register customer
-2. Capture face image
-3. Generate FaceNet512 embedding
-4. Update embedding dataset
-5. Retrain SVM model
-6. Reload recognition model
-
----
-
-# 🏗️ System Architecture
-
-```
-                  Customer
-
-                      │
-
-              Camera / Frontend
-
-                      │
-
-          ┌───────────┴───────────┐
-
-          │                       │
-
-     Customer Enrollment      Customer Visit
-
-          │                       │
-
-          ▼                       ▼
-
-   Face Embedding           Face Recognition
-
-          │                       │
-
-          ▼                       ▼
-
- Increment Dataset       Customer Identified
-
-          │                       │
-
-          └──────────────┬────────┘
-
-                         │
-
-                   Customer Database
-
-                         │
-
-      ┌──────────┬──────────┬────────────┐
-
-      ▼          ▼          ▼            ▼
-
-   Reviews    Products     Chatbot      Visits
-
-      │          │           │
-
-Sentiment     YOLO        Gemini AI
+```text
+backend/app/       FastAPI routes, services, models, and ML inference
+frontend/src/      React application, role-based pages, and camera UI
+ml/notebooks/      Model experiments and training notebooks
+ml/saved_models/   Face, product, and sentiment model artifacts
+docs/              Architecture, API reference, and audit notes
 ```
 
----
+The backend loads active model artifacts from `ml/saved_models/`. The similarly named legacy copies under `backend/app/models/` are not the paths used by the central model loader.
 
-# 🛠️ Tech Stack
+## Run locally
 
-## Backend
+### Backend
 
-- FastAPI
-- SQLAlchemy
-- SQLite
+From a PowerShell terminal:
 
-## Machine Learning
-
-- Scikit-learn
-- DeepFace
-- FaceNet512
-- OpenCV
-- NumPy
-- Pandas
-
-## Computer Vision
-
-- YOLO11
-- Ultralytics
-
-## Natural Language Processing
-
-- TF-IDF
-- Logistic Regression
-
-## Generative AI
-
-- Google Gemini 2.5 Flash
-
----
-
-# 📂 Project Structure
-
-```
-SmartRetailAI
-│
-├── backend
-│   ├── app
-│   │   ├── chat
-│   │   ├── customer
-│   │   ├── enrollment
-│   │   ├── ml
-│   │   ├── product
-│   │   ├── review
-│   │   ├── visit
-│   │   ├── database
-│   │   └── core
-│   │
-│   └── tests
-│
-├── ml
-│   ├── notebooks
-│   ├── datasets
-│   └── saved_models
-│
-└── README.md
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
----
+Set `DATABASE_URL`, `GEMINI_API_KEY`, and `SECRET_KEY` in `backend/.env`, then start the API from the `backend` directory:
 
-# 🚀 API Modules
-
-| Module | Status |
-|---------|--------|
-| Customer | ✅ |
-| Enrollment | ✅ |
-| Visit | ✅ |
-| Review | ✅ |
-| Chat | ✅ |
-| Product Detection | ✅ |
-| Face Recognition | ✅ |
-| Sentiment Analysis | ✅ |
-
----
-
-# 🧪 Machine Learning Models
-
-| Task | Model |
-|------|-------|
-| Face Recognition | FaceNet512 + SVM |
-| Product Detection | YOLO11 |
-| Sentiment Analysis | TF-IDF + Logistic Regression |
-| Shopping Assistant | Google Gemini 2.5 Flash |
-
----
-
-# 🔄 Current Workflow
-
-### New Customer
-
-```
-Customer Registration
-        │
-        ▼
-Capture Face
-        │
-        ▼
-Generate Face Embedding
-        │
-        ▼
-Update Dataset
-        │
-        ▼
-Retrain Recognition Model
-        │
-        ▼
-Customer Ready
+```powershell
+python -m uvicorn app.main:app --reload
 ```
 
-### Returning Customer
+The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`.
 
-```
-Camera
-    │
-    ▼
-Face Recognition
-    │
-    ▼
-Known Customer
-    │
-    ▼
-Visit Logged
+### Frontend
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
 ```
 
----
+Open `http://localhost:5173`. The frontend API client targets `http://127.0.0.1:8000`; the backend CORS configuration allows the Vite localhost origin.
 
-# 📈 Future Work
 
-## Backend Enhancements
+Create an admin account with `python create_admin.py` from the `backend` directory. Customer records and customer login accounts are currently created through the admin enrollment flow.
 
-- JWT authentication and role-based access control
-- PostgreSQL/MySQL support
-- Inventory-aware AI assistant
-- Automatic scheduled model retraining
-- Model versioning and metadata
-- WebSocket support for real-time notifications
-- Docker containerization
-- Comprehensive unit and integration tests
-- CI/CD pipeline
+## Verification
 
----
+Install the backend development dependencies and run the API access/route checks from `backend`:
 
-## Frontend Development
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
 
-A React-based frontend will be developed to provide a complete end-to-end retail management experience.
+The checks use an isolated temporary SQLite database and do not run model inference or call Gemini. Model artifacts are loaded when the application starts, so the complete backend dependencies and saved model files must be available.
 
-Planned features include:
+Build the frontend with:
 
-- Customer dashboard
-- Customer enrollment interface
-- Live face recognition
-- Product detection dashboard
-- AI shopping assistant interface
-- Customer review portal
-- Analytics dashboard
-- Admin panel
-- Responsive mobile-friendly UI
+```powershell
+npm run build
+```
 
----
+## Current limitations
 
-# 🎯 Project Status
+- There is no product catalog, inventory count, or stock movement model yet.
+- Product detection results are returned to the caller but are not stored.
+- Face enrollment does not automatically retrain the classifier. The dataset has 3,029 512-dimensional embeddings across 68 labels, while the saved encoder/classifier contains 65 labels. Three dataset identities are missing from the saved classifier; do not retrain/replace it until dependency compatibility and a backup/recovery procedure are in place.
+- Face recognition is a staff-facing demonstration and should not be required for ordinary customer use.
+- The active chatbot experience is customer-scoped. The former admin chat screen is not part of the current application.
+- Product detection, face recognition, and analytics have not been validated as one complete in-store workflow in this checkout.
 
-**Backend:** ✅ Feature Complete
-
-The backend currently provides a complete AI-powered retail management platform with integrated machine learning, computer vision, sentiment analysis, and generative AI.
-
-Frontend development and deployment are work in progress.
-
----
-
-# 👨‍💻 Author
-
-**Ashish Ranjan**
-Final Year B.Tech student
-
+Do not reset the database or overwrite the face dataset/model artifacts as a routine setup step.

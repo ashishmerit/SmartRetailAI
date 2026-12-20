@@ -1,5 +1,5 @@
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -8,7 +8,6 @@ from app.auth.dependencies import require_admin
 from app.customer.model import Customer
 from app.database.database import get_db
 from app.review.model import Review
-from app.visit.model import Visit
 from collections import Counter
 from app.visit.model import Visit
 
@@ -23,7 +22,7 @@ def get_analytics_summary(
     db: Session = Depends(get_db),
     current_admin=Depends(require_admin),
 ):
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     today_start = datetime(now.year, now.month, now.day)
     tomorrow_start = today_start + timedelta(days=1)
 
@@ -68,7 +67,7 @@ def get_analytics_details(
     db: Session = Depends(get_db),
     current_admin=Depends(require_admin),
 ):
-    today = datetime.utcnow().date()
+    today = datetime.now(timezone.utc).date()
     start_date = today - timedelta(days=6)
 
     visits = (

@@ -1,8 +1,8 @@
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
-from datetime import datetime
 
 from app.database.base import Base
+from app.utils.helpers import current_timestamp
 
 
 class Chat(Base):
@@ -16,7 +16,7 @@ class Chat(Base):
 
     bot_response = Column(String)
 
-    timestamp = Column(DateTime, default=datetime.utcnow)
+    timestamp = Column(DateTime, default=current_timestamp)
 
     customer = relationship(
         "Customer",

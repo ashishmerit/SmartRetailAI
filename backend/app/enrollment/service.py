@@ -5,24 +5,12 @@ from fastapi import UploadFile
 
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from torch import embedding
 
 from app.customer.model import Customer
 from app.core.exceptions import CustomerAlreadyExistsException
 from app.core.logger import logger
 
-from app.ml.face_utils import append_customer, generate_embedding
-from app import customer
-
-from app.ml.face_utils import (generate_embedding,append_customer,)
-
-from app.ml.face_utils import train_face_model
-
-from app.ml.face_utils import (
-    append_customer,
-    generate_embedding,
-    train_face_model,
-)
+from app.ml.face_utils import append_customer, generate_embedding, train_face_model
 
 from app.ml.face_recognition import face_service
 

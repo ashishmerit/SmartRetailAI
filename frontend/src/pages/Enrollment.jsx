@@ -2,7 +2,6 @@
 import { useState } from "react";
 import {
   CheckCircle2,
-  ImagePlus,
   LoaderCircle,
   UserPlus,
   XCircle,
@@ -173,6 +172,9 @@ export default function Enrollment() {
               <p className="text-sm text-muted-foreground">
                 {enrollment.message}
               </p>
+              <p className="max-w-xl text-sm text-muted-foreground">
+                This adds the face embedding to the training dataset. The recognition model must be retrained before it can identify this customer.
+              </p>
               <p className="text-sm">
                 Customer ID: {enrollment.customer_id}
               </p>
@@ -266,52 +268,24 @@ export default function Enrollment() {
                   </div>
 
                   <div className="space-y-2">
-                    <label htmlFor="image" className="text-sm font-medium">
-                      Face Image
-                    </label>
-
-                    <label
-                      htmlFor="image"
-                      className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-8 text-center transition hover:bg-muted/50"
-                    >
-                      <ImagePlus className="size-8 text-muted-foreground" />
-                      <span className="text-sm font-medium">
-                        {image ? image.name : "Choose a face image"}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        Select a clear image with the customer's face visible.
-                      </span>
-                    </label>
-
-                    {/* <input
-                      id="image"
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(event) =>
-                        setImage(event.target.files?.[0] || null)
-                      }
-                      required={!enrollment}
-                      disabled={loading}
-                    /> */}
                     <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                      <label className="text-sm font-medium">
                         Capture Customer Face
-                    </label>
+                      </label>
 
-                    <CameraCapture
+                      <CameraCapture
                         onCapture={(file) => {
-                        setImage(file);
-                        setError("");
-                        setSuccess("");
+                          setImage(file);
+                          setError("");
+                          setSuccess("");
                         }}
                         disabled={loading}
-                    />
+                      />
 
-                    <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Position the customer's face clearly in the camera and capture
                         the image before submitting the enrollment form.
-                    </p>
+                      </p>
                     </div>
                   </div>
                 </>

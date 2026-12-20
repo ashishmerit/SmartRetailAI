@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from sqlalchemy import (
     Boolean,
     Column,
@@ -11,6 +9,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 
 from app.database.base import Base
+from app.utils.helpers import current_timestamp
 
 
 class User(Base):
@@ -55,7 +54,7 @@ class User(Base):
 
     created_at = Column(
         DateTime,
-        default=datetime.utcnow,
+        default=current_timestamp,
         nullable=False,
     )
 

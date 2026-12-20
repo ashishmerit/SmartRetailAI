@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Bot,
   ClipboardList,
   LayoutDashboard,
   ScanFace,
@@ -10,6 +9,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react"
+import { Link, NavLink } from "react-router-dom"
 
 import {
   Sidebar,
@@ -30,7 +30,7 @@ const navigation = [
     items: [
       {
         title: "Dashboard",
-        url: "/",
+        url: "/admin/dashboard",
         icon: LayoutDashboard,
       },
     ],
@@ -136,12 +136,16 @@ export function AppSidebar() {
                         tooltip={item.title}
                         className="flex h-9 w-full items-center gap-3 px-3"
                       >
-                        <a href={item.url}>
+                        <NavLink
+                          to={item.url}
+                          end={item.url === "/admin/dashboard"}
+                          className={({ isActive }) => isActive ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : undefined}
+                        >
                           <Icon className="size-4 shrink-0" />
                           <span className="truncate">
                             {item.title}
                           </span>
-                        </a>
+                        </NavLink>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   )
@@ -161,10 +165,10 @@ export function AppSidebar() {
               tooltip="Settings"
               className="flex h-9 items-center gap-3 px-3"
             >
-              <a href="/settings">
+              <Link to="/settings">
                 <Settings className="size-4 shrink-0" />
                 <span>Settings</span>
-              </a>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

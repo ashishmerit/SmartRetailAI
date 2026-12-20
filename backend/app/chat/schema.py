@@ -18,7 +18,7 @@
 #         from_attributes = True
 
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatCreate(BaseModel):
@@ -31,11 +31,10 @@ class CustomerChatCreate(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     customer_id: int
     user_message: str
     bot_response: str
     timestamp: datetime
-
-    class Config:
-        from_attributes = True

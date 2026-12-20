@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 
 import { useAuth } from "@/auth/useAuth";
 
@@ -45,5 +45,5 @@ export default function ProtectedRoute({
     );
   }
 
-  return children;
+  return children ?? <Outlet />;
 }
