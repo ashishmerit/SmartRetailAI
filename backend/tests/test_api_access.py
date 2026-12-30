@@ -339,3 +339,135 @@ def test_visit_face_and_product_route_contracts(api_client, monkeypatch):
     assert product.status_code == 200
     assert product.json()[0]["product"] == "bottle"
     assert not Path(product_paths[0]).exists()
+
+
+def test_catalog_inventory_lifecycle_and_public_search(api_client):
+    admin_token = access_token(
+        api_client,
+        "milestone-admin@example.com",
+        "admin-test-password",
+    )
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    customer_token = access_token(
+        api_client,
+        "milestone-customer@example.com",
+        "customer-test-password",
+    )
+    customer_headers = {"Authorization": f"Bearer {customer_token}"}
+    sku = f"SKU-{uuid4().hex[:10]}"
+    payload = {
+        "sku": sku,
+        "name": "Wholegrain Cereal",
+        "category": "Breakfast",
+        "description": "A sample catalog item.",
+        "price": "4.50",
+        "image_url": None,
+        "location": "Aisle 3, Shelf 2",
+        "quantity": 5,
+        "low_stock_threshold": 3,
+    }
+
+    assert api_client.get("/catalog/admin/products").status_code == 401
+    assert api_client.get(
+        "/catalog/admin/products", headers=customer_headers
+    ).status_code == 403
+
+    created = api_client.post(
+        "/catalog/admin/products",
+        headers=admin_headers,
+        json=payload,
+    )
+    assert created.status_code == 201
+    product = created.json()
+    product_id = product["id"]
+    assert product["quantity"] == 5
+
+    duplicate = api_client.post(
+        "/catalog/admin/products",
+        headers=admin_headers,
+        json={**payload, "sku": sku.lower()},
+    )
+    assert duplicate.status_code == 409
+
+    public_result = api_client.get("/catalog/products", params={"q": sku})
+    assert public_result.status_code == 200
+    assert len(public_result.json()) == 1
+    assert public_result.json()[0]["location"] == "Aisle 3, Shelf 2"
+    assert public_result.json()[0]["in_stock"] is True
+    assert "quantity" not in public_result.json()[0]
+    assert "Breakfast" in api_client.get("/catalog/categories").json()
+
+    update = api_client.patch(
+        f"/catalog/admin/products/{product_id}",
+        headers=admin_headers,
+        json={"location": "Aisle 4, Shelf 1", "low_stock_threshold": 4},
+    )
+    assert update.status_code == 200
+    assert update.json()["location"] == "Aisle 4, Shelf 1"
+    assert api_client.patch(
+        f"/catalog/admin/products/{product_id}",
+        headers=admin_headers,
+        json={"name": None},
+    ).status_code == 422
+
+    received = api_client.post(
+        f"/catalog/admin/products/{product_id}/stock-movements",
+        headers=admin_headers,
+        json={"movement_type": "received", "quantity": 4, "note": "Delivery"},
+    )
+    assert received.status_code == 201
+    assert received.json()["quantity_before"] == 5
+    assert received.json()["quantity_after"] == 9
+
+    damaged = api_client.post(
+        f"/catalog/admin/products/{product_id}/stock-movements",
+        headers=admin_headers,
+        json={"movement_type": "damaged", "quantity": 2},
+    )
+    assert damaged.status_code == 201
+    assert damaged.json()["quantity_change"] == -2
+    assert damaged.json()["quantity_after"] == 7
+
+    adjusted = api_client.post(
+        f"/catalog/admin/products/{product_id}/stock-movements",
+        headers=admin_headers,
+        json={"movement_type": "adjusted", "quantity": 3},
+    )
+    assert adjusted.status_code == 201
+    assert adjusted.json()["quantity_change"] == -4
+    assert adjusted.json()["quantity_after"] == 3
+
+    insufficient_damage = api_client.post(
+        f"/catalog/admin/products/{product_id}/stock-movements",
+        headers=admin_headers,
+        json={"movement_type": "damaged", "quantity": 4},
+    )
+    assert insufficient_damage.status_code == 409
+    zero_receipt = api_client.post(
+        f"/catalog/admin/products/{product_id}/stock-movements",
+        headers=admin_headers,
+        json={"movement_type": "received", "quantity": 0},
+    )
+    assert zero_receipt.status_code == 422
+
+    movements = api_client.get(
+        f"/catalog/admin/products/{product_id}/stock-movements",
+        headers=admin_headers,
+    )
+    assert movements.status_code == 200
+    assert len(movements.json()) == 4
+    assert all(movement["actor_user_id"] == 1 for movement in movements.json())
+
+    low_stock = api_client.get("/catalog/admin/low-stock", headers=admin_headers)
+    assert low_stock.status_code == 200
+    assert any(item["id"] == product_id for item in low_stock.json())
+
+    deactivated = api_client.patch(
+        f"/catalog/admin/products/{product_id}",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert deactivated.status_code == 200
+    assert api_client.get(
+        "/catalog/products", params={"q": sku}
+    ).json() == []

@@ -18,6 +18,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const modules = [
   {
+    title: "Catalog & Inventory",
+    description: "Maintain product details, stock levels, and low-stock items.",
+    icon: Boxes,
+    url: "/admin/catalog",
+  },
+  {
     title: "Customer Enrollment",
     description: "Register a customer and enroll their face profile.",
     icon: UserPlus,
@@ -148,7 +154,7 @@ export default function Dashboard() {
           <h2 className="text-lg font-semibold">Store tools</h2>
           <p className="text-sm text-muted-foreground">Customer and product tools available to store staff.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {modules.map(({ title, description, icon: Icon, url }) => (
             <Card key={title} className="transition-shadow hover:shadow-md">
               <CardHeader>

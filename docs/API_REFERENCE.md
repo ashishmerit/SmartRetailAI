@@ -58,6 +58,22 @@ Visit responses include `id`, `customer_id`, `confidence`, `visit_time`, and `lo
 
 Returns a list of detected product labels, confidence percentages, and bounding boxes. Predictions are not persisted and do not represent inventory counts.
 
+## Product catalog and inventory
+
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/catalog/categories` | Public | List categories currently used by active products |
+| `GET` | `/catalog/products` | Public | Search active products with optional `q`, `category`, `limit`, and `offset` |
+| `GET` | `/catalog/products/{product_id}` | Public | Product details, availability, and store location |
+| `GET` | `/catalog/admin/products` | Admin | List all products, including inactive products and stock counts |
+| `GET` | `/catalog/admin/low-stock` | Admin | List active products at or below their low-stock threshold |
+| `POST` | `/catalog/admin/products` | Admin | Create a product and opening stock |
+| `PATCH` | `/catalog/admin/products/{product_id}` | Admin | Update product details and low-stock threshold; stock is changed through movements only |
+| `POST` | `/catalog/admin/products/{product_id}/stock-movements` | Admin | Receive, adjust, or record damaged units |
+| `GET` | `/catalog/admin/products/{product_id}/stock-movements` | Admin | Read the product's stock movement history |
+
+Catalog search is public and returns an `in_stock` flag, but not the exact on-hand count. Product creation requires a unique SKU, price, location, quantity, and low-stock threshold. SKUs are normalized to uppercase. For movement creation, `received` and `damaged` use `quantity` as a positive unit count; `adjusted` uses it as the new on-hand total. Every movement records the before/after quantities, signed change, acting admin, timestamp, and optional note. Stock cannot fall below zero.
+
 ## Reviews and sentiment
 
 | Method | Route | Access | Purpose |
@@ -83,7 +99,7 @@ Known customer-data questions use deterministic database-backed rules. Other mes
 | `GET` | `/analytics/summary` | Admin | Customer, visit, review, and sentiment totals |
 | `GET` | `/analytics/details` | Admin | Seven-day visit counts, rating distribution, sentiment distribution |
 
-Product detection history, inventory, and sales metrics are not available because those records are not currently stored.
+Inventory is maintained through the catalog API but is not yet summarized on the analytics endpoints. Product detection history and sales metrics are unavailable because those events are not stored.
 
 ## Common status codes
 

@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Boxes,
   ClipboardList,
   LayoutDashboard,
   ScanFace,
@@ -32,6 +33,16 @@ const navigation = [
         title: "Dashboard",
         url: "/admin/dashboard",
         icon: LayoutDashboard,
+      },
+    ],
+  },
+  {
+    label: "Store operations",
+    items: [
+      {
+        title: "Catalog & Inventory",
+        url: "/admin/catalog",
+        icon: Boxes,
       },
     ],
   },

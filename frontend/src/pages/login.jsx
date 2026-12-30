@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -257,7 +257,9 @@ export default function Login() {
             </form>
 
             <p className="mt-8 text-center text-xs text-muted-foreground">
-              Secure access to SmartRetailAI
+              <Link to="/shop" className="font-medium text-foreground underline underline-offset-4">
+                Browse the store catalog without signing in
+              </Link>
             </p>
           </div>
         </div>

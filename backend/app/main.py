@@ -32,6 +32,8 @@ from app.auth.router import router as auth_router
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.analytics.router import router as analytics_router
+from app.catalog.model import CatalogProduct, StockMovement
+from app.catalog.router import router as catalog_router
 
 
 app = FastAPI(
@@ -75,6 +77,7 @@ app.include_router(face_router)
 app.include_router(enrollment_router)
 app.include_router(auth_router)
 app.include_router(analytics_router)
+app.include_router(catalog_router)
 
 
 @app.get("/")

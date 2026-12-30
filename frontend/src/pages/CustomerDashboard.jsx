@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   CalendarDays,
   MessageSquare,
@@ -102,6 +103,9 @@ useEffect(() => {
           <p className="mt-2 text-muted-foreground">
             Here's your SmartRetailAI activity at a glance.
           </p>
+          <Link to="/shop" className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline">
+            Browse the store catalog
+          </Link>
         </div>
 
         <Button

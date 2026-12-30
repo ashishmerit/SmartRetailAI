@@ -25,9 +25,9 @@ This audit records the stabilization work and verification completed so far in t
 
 ## Verification status
 
-- Frontend ESLint: passed after Milestone 0 UI changes.
-- Frontend production build: passed when run outside the restricted process sandbox. The normal sandboxed invocation cannot load Tailwind's native Windows module (`spawn EPERM`). Vite reports a 594 kB JavaScript chunk warning; the production build completes.
-- Backend API checks in `backend/tests/test_api_access.py`: passed (`6 passed`) using `backend/venv` and a temporary SQLite database. They cover anonymous/customer/admin access, customer account registration/login, own profile and visit history, review creation and persisted sentiment field, database-backed chat and saved conversation context, visit response contracts, mocked vision response contracts, upload validation, and duplicate-customer handling.
+- Frontend ESLint: passed after catalog UI changes.
+- Frontend production build: passed when run outside the restricted process sandbox. The normal sandboxed invocation cannot load Tailwind's native Windows module (`spawn EPERM`). Route-level code splitting keeps the largest JavaScript chunk at 354 kB, below Vite's 500 kB warning threshold.
+- Backend API checks in `backend/tests/test_api_access.py`: passed (`7 passed`) using `backend/venv` and a temporary SQLite database. They cover anonymous/customer/admin access, customer account registration/login, own profile and visit history, review creation and persisted sentiment field, database-backed chat and saved conversation context, visit response contracts, mocked vision response contracts, catalog search/categories/role boundaries, stock movement history, and duplicate-customer handling.
 - Face/product inference, visit face matching, and review sentiment prediction are stubbed at their model boundary in API tests. Gemini fallback is stubbed; its prompt is checked for prior conversation context. No image inference, sentiment model inference, face enrollment/retraining, or Gemini network request was performed.
 - A local Uvicorn startup check returned HTTP 200 from `/health` (`status: healthy`) and the server was shut down after the check.
 - Pytest reported one Starlette deprecation warning about its `httpx` test-client integration; all checks passed.
@@ -42,7 +42,7 @@ See the root `README.md` for backend/frontend startup commands. Run backend API 
 
 - Enrollment appends the embedding; an administrator must separately retrain the classifier.
 - The saved face classifier does not include three of the dataset's 68 identities. Do not retrain/replace it until the runtime dependency version and a backup/recovery procedure are in place.
-- Product predictions are not persisted; there is no catalog or inventory model yet.
+- Product predictions are not persisted and do not update stock. Catalog management and guest product lookup are implemented as separate workflows.
 - Retail review sentiment quality has not been validated against retail review data.
 - Face recognition remains an optional staff workflow, not a requirement for customer use.
 - M0 still needs a deliberate run-through with real, known-good sample images and a browser check of the principal admin and customer paths before calling all current workflows end-to-end verified.
