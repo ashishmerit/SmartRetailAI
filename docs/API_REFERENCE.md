@@ -62,17 +62,26 @@ Returns a list of detected product labels, confidence percentages, and bounding 
 
 | Method | Route | Access | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/catalog/categories` | Public | List categories currently used by active products |
-| `GET` | `/catalog/products` | Public | Search active products with optional `q`, `category`, `limit`, and `offset` |
-| `GET` | `/catalog/products/{product_id}` | Public | Product details, availability, and store location |
-| `GET` | `/catalog/admin/products` | Admin | List all products, including inactive products and stock counts |
-| `GET` | `/catalog/admin/low-stock` | Admin | List active products at or below their low-stock threshold |
-| `POST` | `/catalog/admin/products` | Admin | Create a product and opening stock |
-| `PATCH` | `/catalog/admin/products/{product_id}` | Admin | Update product details and low-stock threshold; stock is changed through movements only |
-| `POST` | `/catalog/admin/products/{product_id}/stock-movements` | Admin | Receive, adjust, or record damaged units |
-| `GET` | `/catalog/admin/products/{product_id}/stock-movements` | Admin | Read the product's stock movement history |
+| `GET` | `/catalog/stores` | Public | List active public stores; optional `q` searches store name and area |
+| `GET` | `/catalog/stores/{store_slug}` | Public | Read one active public store |
+| `GET` | `/catalog/stores/{store_slug}/categories` | Public | Categories listed by this store |
+| `GET` | `/catalog/stores/{store_slug}/products` | Public | Search this store's active listings with optional `q`, `category`, `limit`, and `offset` |
+| `GET` | `/catalog/stores/{store_slug}/products/{listing_id}` | Public | Read one listing only when it belongs to the selected store |
+| `GET` | `/catalog/admin/stores` | Admin | List all stores, including inactive or setup-required stores |
+| `POST` | `/catalog/admin/stores` | Admin | Create a store directory entry |
+| `GET` | `/catalog/admin/stores/{store_id}/products` | Admin | List the selected store's listings, including exact stock counts |
+| `POST` | `/catalog/admin/stores/{store_id}/products` | Admin | Add a shared product or attach an existing shared product to this store |
+| `GET` | `/catalog/categories` | Public, deprecated | Legacy single-store category list |
+| `GET` | `/catalog/products` | Public, deprecated | Legacy single-store product search |
+| `GET` | `/catalog/products/{product_id}` | Public, deprecated | Legacy single-store product details |
+| `GET` | `/catalog/admin/products` | Admin, deprecated | List legacy single-store products |
+| `GET` | `/catalog/admin/low-stock` | Admin, deprecated | List legacy single-store low-stock products |
+| `POST` | `/catalog/admin/products` | Admin, deprecated | Create a legacy single-store product and opening stock |
+| `PATCH` | `/catalog/admin/products/{product_id}` | Admin, deprecated | Update a legacy single-store product |
+| `POST` | `/catalog/admin/products/{product_id}/stock-movements` | Admin, deprecated | Change stock on a legacy single-store product |
+| `GET` | `/catalog/admin/products/{product_id}/stock-movements` | Admin, deprecated | Read legacy single-store stock history |
 
-Catalog search is public and returns an `in_stock` flag, but not the exact on-hand count. Product creation requires a unique SKU, price, location, quantity, and low-stock threshold. SKUs are normalized to uppercase. For movement creation, `received` and `damaged` use `quantity` as a positive unit count; `adjusted` uses it as the new on-hand total. Every movement records the before/after quantities, signed change, acting admin, timestamp, and optional note. Stock cannot fall below zero.
+Store-scoped public catalog responses return an `in_stock` flag and listing update time, but not the exact on-hand count. Store product creation requires either an existing `product_id` or shared product details, plus store-specific SKU, price, location, and threshold. SKUs are normalized to uppercase and unique within a store. New listings start at zero on hand; scoped stock adjustment and movement history are part of the next inventory implementation. The prior unscoped endpoints remain temporarily available for the existing UI and are marked deprecated.
 
 ## Reviews and sentiment
 
