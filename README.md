@@ -69,6 +69,8 @@ Set `DATABASE_URL`, `GEMINI_API_KEY`, and `SECRET_KEY` in `backend/.env`, then s
 python -m uvicorn app.main:app --reload
 ```
 
+Database schema changes are managed with Alembic from the `backend` directory. A new empty database is initialized with `python -m alembic upgrade head`. For an existing database created by the older application startup, compare its schema with the baseline revision; after confirming a match, record the baseline with `python -m alembic stamp 38c1d68dc0b7` and apply later revisions with `python -m alembic upgrade head`. The current multi-store schema is revision `a17f3c92b640`. Create future revisions with `python -m alembic revision --autogenerate -m "describe the schema change"`, review the generated migration, then apply it with `python -m alembic upgrade head`. The application no longer creates tables automatically at startup.
+
 The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`.
 
 ### Frontend

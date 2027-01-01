@@ -2,9 +2,6 @@ from app.core.config import settings
 
 from fastapi import FastAPI
 
-from app.database.database import engine
-from app.database.base import Base
-
 from app.customer.model import Customer
 from app.visit.model import Visit
 from app.review.model import Review
@@ -65,8 +62,6 @@ async def customer_exists_exception_handler(
             "error": "duplicate_email",
         },
     )
-
-Base.metadata.create_all(bind=engine)
 
 app.include_router(customer_router)
 app.include_router(visit_router)

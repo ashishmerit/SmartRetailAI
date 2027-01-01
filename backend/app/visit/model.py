@@ -12,6 +12,8 @@ class Visit(Base):
 
     customer_id = Column(Integer, ForeignKey("customers.id"))
 
+    store_id = Column(Integer, ForeignKey("stores.id", ondelete="SET NULL"), nullable=True, index=True)
+
     visit_time = Column(DateTime, default=current_timestamp)
 
     confidence = Column(Float)
@@ -22,3 +24,5 @@ class Visit(Base):
         "Customer",
         back_populates="visits"
     )
+
+    store = relationship("Store")

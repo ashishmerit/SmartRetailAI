@@ -10,6 +10,8 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from alembic import command
+from alembic.config import Config
 
 
 TEST_DB = Path(tempfile.gettempdir()) / f"smartretail-{uuid4().hex}.sqlite"
@@ -17,6 +19,9 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["GEMINI_API_KEY"] = "test-key-not-used-by-these-tests"
 os.environ["SECRET_KEY"] = "test-only-secret-key-for-api-contract-tests"
 os.environ["YOLO_CONFIG_DIR"] = str(Path(tempfile.gettempdir()) / "smartretail-yolo-test")
+
+alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+command.upgrade(alembic_config, "head")
 
 from fastapi.testclient import TestClient
 

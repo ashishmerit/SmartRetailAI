@@ -11,6 +11,8 @@ class Review(Base):
 
     customer_id = Column(Integer, ForeignKey("customers.id"))
 
+    store_id = Column(Integer, ForeignKey("stores.id", ondelete="SET NULL"), nullable=True, index=True)
+
     review = Column(String)
 
     rating = Column(Integer)
@@ -21,3 +23,5 @@ class Review(Base):
         "Customer",
         back_populates="reviews"
     )
+
+    store = relationship("Store")

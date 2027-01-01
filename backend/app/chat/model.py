@@ -12,6 +12,8 @@ class Chat(Base):
 
     customer_id = Column(Integer, ForeignKey("customers.id"))
 
+    store_id = Column(Integer, ForeignKey("stores.id", ondelete="SET NULL"), nullable=True, index=True)
+
     user_message = Column(String)
 
     bot_response = Column(String)
@@ -22,3 +24,5 @@ class Chat(Base):
         "Customer",
         back_populates="chats"
     )
+
+    store = relationship("Store")
