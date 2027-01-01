@@ -4,7 +4,7 @@ Revision ID: a17f3c92b640
 Revises: 38c1d68dc0b7
 Create Date: 2027-01-01
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Sequence, Union
 
 from alembic import op
@@ -18,7 +18,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def _timestamp(value):
-    return value if value is not None else datetime.utcnow()
+    return value if value is not None else datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def upgrade() -> None:
@@ -114,7 +114,7 @@ def upgrade() -> None:
     product_rows = bind.execute(sa.select(legacy_products)).mappings().all()
 
     if product_rows:
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         stores = sa.Table("stores", sa.MetaData(), autoload_with=bind)
         store_result = bind.execute(
             sa.insert(stores).values(

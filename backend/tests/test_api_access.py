@@ -5,6 +5,7 @@ but these checks do not run inference or call Gemini.
 """
 
 import os
+import sqlite3
 import tempfile
 from pathlib import Path
 from uuid import uuid4
@@ -27,6 +28,7 @@ from fastapi.testclient import TestClient
 
 from app.auth.model import User
 from app.auth.service import hash_password
+from app.catalog.model import StoreProduct
 from app.customer.model import Customer
 from app.database.database import SessionLocal, engine
 from app.visit.model import Visit
@@ -476,3 +478,229 @@ def test_catalog_inventory_lifecycle_and_public_search(api_client):
     assert api_client.get(
         "/catalog/products", params={"q": sku}
     ).json() == []
+
+
+def test_store_scoped_catalog_keeps_shared_product_details_independent(api_client):
+    admin_token = access_token(
+        api_client,
+        "milestone-admin@example.com",
+        "admin-test-password",
+    )
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    customer_token = access_token(
+        api_client,
+        "milestone-customer@example.com",
+        "customer-test-password",
+    )
+    customer_headers = {"Authorization": f"Bearer {customer_token}"}
+
+    suffix = uuid4().hex[:8]
+    store_a_response = api_client.post(
+        "/catalog/admin/stores",
+        headers=admin_headers,
+        json={
+            "slug": f"north-market-{suffix}",
+            "name": f"North Market {suffix}",
+            "area": "North District",
+            "address": "10 Market Road",
+        },
+    )
+    store_b_response = api_client.post(
+        "/catalog/admin/stores",
+        headers=admin_headers,
+        json={
+            "slug": f"south-market-{suffix}",
+            "name": f"South Market {suffix}",
+            "area": "South District",
+            "address": "20 Market Road",
+        },
+    )
+    assert store_a_response.status_code == 201
+    assert store_b_response.status_code == 201
+    store_a = store_a_response.json()
+    store_b = store_b_response.json()
+
+    first_listing = api_client.post(
+        f"/catalog/admin/stores/{store_a['id']}/products",
+        headers=admin_headers,
+        json={
+            "sku": f"NORTH-{suffix}",
+            "price": "4.50",
+            "location": "Aisle 2, Shelf 1",
+            "low_stock_threshold": 2,
+            "product": {
+                "name": "Shared Oat Cereal",
+                "category": "Breakfast",
+                "brand": "Demo Foods",
+                "description": "A shared product identity.",
+            },
+        },
+    )
+    assert first_listing.status_code == 201
+    listing_a = first_listing.json()
+
+    second_listing = api_client.post(
+        f"/catalog/admin/stores/{store_b['id']}/products",
+        headers=admin_headers,
+        json={
+            "product_id": listing_a["product_id"],
+            "sku": f"SOUTH-{suffix}",
+            "price": "5.25",
+            "location": "Aisle 7, Shelf 3",
+            "low_stock_threshold": 4,
+        },
+    )
+    assert second_listing.status_code == 201
+    listing_b = second_listing.json()
+    assert listing_b["product_id"] == listing_a["product_id"]
+
+    db = SessionLocal()
+    try:
+        stored_a = db.query(StoreProduct).filter_by(id=listing_a["id"]).one()
+        stored_b = db.query(StoreProduct).filter_by(id=listing_b["id"]).one()
+        stored_a.quantity = 6
+        stored_b.quantity = 0
+        db.commit()
+    finally:
+        db.close()
+
+    public_stores = api_client.get("/catalog/stores", params={"q": suffix})
+    assert public_stores.status_code == 200
+    assert {item["id"] for item in public_stores.json()} == {
+        store_a["id"],
+        store_b["id"],
+    }
+
+    catalog_a = api_client.get(
+        f"/catalog/stores/{store_a['slug']}/products",
+    )
+    catalog_b = api_client.get(
+        f"/catalog/stores/{store_b['slug']}/products",
+    )
+    assert catalog_a.status_code == 200
+    assert catalog_b.status_code == 200
+    item_a = catalog_a.json()[0]
+    item_b = catalog_b.json()[0]
+    assert item_a["product_id"] == item_b["product_id"]
+    assert item_a["price"] == "4.50"
+    assert item_b["price"] == "5.25"
+    assert item_a["location"] == "Aisle 2, Shelf 1"
+    assert item_b["location"] == "Aisle 7, Shelf 3"
+    assert item_a["in_stock"] is True
+    assert item_b["in_stock"] is False
+    assert "quantity" not in item_a
+    assert "quantity" not in item_b
+
+    wrong_store_lookup = api_client.get(
+        f"/catalog/stores/{store_b['slug']}/products/{listing_a['id']}",
+    )
+    assert wrong_store_lookup.status_code == 404
+
+    assert api_client.get(
+        f"/catalog/admin/stores/{store_a['id']}/products",
+        headers=customer_headers,
+    ).status_code == 403
+
+
+def test_multistore_migration_preserves_legacy_records(tmp_path):
+    migration_db = tmp_path / "legacy-upgrade.sqlite"
+    migration_url = f"sqlite:///{migration_db.as_posix()}"
+    previous_url = os.environ.get("ALEMBIC_DATABASE_URL")
+    os.environ["ALEMBIC_DATABASE_URL"] = migration_url
+    migration_config = Config(
+        str(Path(__file__).resolve().parents[1] / "alembic.ini")
+    )
+
+    try:
+        command.upgrade(migration_config, "38c1d68dc0b7")
+        with sqlite3.connect(migration_db) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute(
+                "INSERT INTO customers (id,name,email,phone,loyalty_points) "
+                "VALUES (1,'Legacy Customer','legacy@example.com','5550001',7)"
+            )
+            db.execute(
+                "INSERT INTO users "
+                "(id,email,password_hash,role,customer_id,is_active,created_at) "
+                "VALUES (1,'legacy@example.com','hash','CUSTOMER',1,1,'2026-01-01 10:00:00')"
+            )
+            db.execute(
+                "INSERT INTO catalog_products "
+                "(id,sku,name,category,description,price,image_url,location,quantity,"
+                "low_stock_threshold,is_active,created_at,updated_at) "
+                "VALUES (1,'LEGACY-1','Legacy Tea','Tea','Historic description',3.75,NULL,"
+                "'Aisle 4',12,3,1,'2026-01-01 10:00:00','2026-01-02 11:00:00')"
+            )
+            db.execute(
+                "INSERT INTO visits (id,customer_id,visit_time,confidence,location) "
+                "VALUES (1,1,'2026-01-02 10:00:00',92.5,'Entrance')"
+            )
+            db.execute(
+                "INSERT INTO reviews (id,customer_id,review,rating,sentiment) "
+                "VALUES (1,1,'Historic review',5,'Positive')"
+            )
+            db.execute(
+                "INSERT INTO chat_logs "
+                "(id,customer_id,user_message,bot_response,timestamp) "
+                "VALUES (1,1,'Historic question','Historic answer','2026-01-02 10:30:00')"
+            )
+            db.execute(
+                "INSERT INTO stock_movements "
+                "(id,product_id,movement_type,quantity_change,quantity_before,"
+                "quantity_after,note,actor_user_id,created_at) "
+                "VALUES (1,1,'received',12,0,12,'Historic delivery',1,'2026-01-01 10:00:00')"
+            )
+
+        command.upgrade(migration_config, "head")
+        with sqlite3.connect(migration_db) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            assert db.execute(
+                "SELECT version_num FROM alembic_version"
+            ).fetchone()[0] == "a17f3c92b640"
+            assert db.execute(
+                "SELECT name,email,loyalty_points FROM customers WHERE id=1"
+            ).fetchone() == ("Legacy Customer", "legacy@example.com", 7)
+            assert db.execute(
+                "SELECT review FROM reviews WHERE id=1"
+            ).fetchone()[0] == "Historic review"
+            assert db.execute(
+                "SELECT user_message,bot_response FROM chat_logs WHERE id=1"
+            ).fetchone() == ("Historic question", "Historic answer")
+            assert db.execute(
+                "SELECT location,store_id FROM visits WHERE id=1"
+            ).fetchone() == ("Entrance", None)
+            assert db.execute(
+                "SELECT store_id FROM reviews WHERE id=1"
+            ).fetchone()[0] is None
+            assert db.execute(
+                "SELECT store_id FROM chat_logs WHERE id=1"
+            ).fetchone()[0] is None
+
+            store_row = db.execute(
+                "SELECT id,is_active,is_public,setup_required FROM stores"
+            ).fetchone()
+            assert store_row is not None
+            assert store_row[1:] == (0, 0, 1)
+            listing = db.execute(
+                "SELECT sp.id,p.name,sp.sku,sp.price,sp.location,sp.quantity,sp.low_stock_threshold "
+                "FROM store_products sp JOIN products p ON p.id=sp.product_id"
+            ).fetchone()
+            assert listing == (
+                1,
+                "Legacy Tea",
+                "LEGACY-1",
+                3.75,
+                "Aisle 4",
+                12,
+                3,
+            )
+            assert db.execute(
+                "SELECT product_id,store_product_id,quantity_before,quantity_after,note "
+                "FROM stock_movements WHERE id=1"
+            ).fetchone() == (1, listing[0], 0, 12, "Historic delivery")
+            assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    finally:
+        if previous_url is None:
+            os.environ.pop("ALEMBIC_DATABASE_URL", None)
+        else:
+            os.environ["ALEMBIC_DATABASE_URL"] = previous_url
